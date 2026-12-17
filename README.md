@@ -135,6 +135,17 @@ Use `127.0.0.1` rather than `localhost` in the browser; some browsers and extens
 | Customer | cliente2@teste.com | senha123 |
 | Gate | portaria@teste.com | senha123 |
 
+## Deploying (Neon + Render + Vercel)
+
+The repo is set up for a free three-part deploy: Postgres on [Neon](https://neon.com), the API on [Render](https://render.com) and the frontend on [Vercel](https://vercel.com).
+
+1. **Database (Neon):** create a project in the same region as the API (AWS us-east-1 pairs with Render's Virginia). Copy the connection string with connection pooling off. Paste it exactly as Neon shows it: the API rewrites `postgresql://...?sslmode=require` into the asyncpg form and turns SSL on by itself.
+2. **API (Render):** New, then Blueprint, then pick this repo. `render.yaml` creates the `verzel-api` web service from `backend/Dockerfile`, generates `SECRET_KEY`, and asks for `DATABASE_URL` and `CORS_ORIGINS`, which is the frontend's URL. Migrations run on every start.
+3. **Frontend (Vercel):** set `VITE_API_URL` to the Render URL and redeploy.
+4. **Demo data:** `API_URL=https://<your-api>.onrender.com python backend/seed.py`
+
+On free plans the API sleeps after 15 minutes without traffic and takes about a minute to wake up, and Neon suspends the database after 5 minutes idle. The first request after a quiet period is slow; later ones are not.
+
 ## Tests
 
 ```bash
