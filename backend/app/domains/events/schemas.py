@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.domains.events.models import SessionMode
 
@@ -19,8 +19,7 @@ class EventOut(BaseModel):
     external_ref: str | None
     category: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SessionCreate(BaseModel):
@@ -40,8 +39,7 @@ class SessionOut(BaseModel):
     price: Decimal
     mode: SessionMode
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class EventWithSessionsOut(EventOut):

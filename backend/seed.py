@@ -6,6 +6,8 @@ com sessão de ingressos disponíveis.
 Uso: com o backend rodando (uvicorn app.main:app --reload), execute:
     python seed.py
 """
+from datetime import datetime, timedelta, timezone
+
 import httpx
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -63,7 +65,7 @@ def main():
                 f"{BASE_URL}/events/{event['id']}/sessions",
                 headers=headers,
                 json={
-                    "starts_at": "2026-09-20T20:00:00-03:00",
+                    "starts_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
                     "venue": "Cinema Verzel - Sala 2",
                     "capacity": 30,
                     "price": "40.00",

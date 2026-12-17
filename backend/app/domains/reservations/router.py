@@ -12,16 +12,20 @@ from app.domains.reservations.service import ReservationService
 from app.domains.tickets.repository import TicketRepository
 from app.domains.tickets.service import TicketService
 from app.domains.reservations.schemas import SeatOut
-from app.domains.reservations.repository import SeatRepository as _SeatRepo
+from app.domains.reservations.payment import PaymentGateway, get_payment_gateway
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
 
 
-def get_reservation_service(db: AsyncSession = Depends(get_db)) -> ReservationService:
+def get_reservation_service(
+    db: AsyncSession = Depends(get_db),
+    payment_gateway: PaymentGateway = Depends(get_payment_gateway),
+) -> ReservationService:
     return ReservationService(
         SeatRepository(db),
         ReservationRepository(db),
         SessionRepository(db),
+        payment_gateway,
     )
 
 
@@ -67,6 +71,8 @@ async def pay_reservation(
         message=message,
         ticket_id=ticket_id,
     )
+
+
 @router.get("/sessions/{session_id}/seats", response_model=list[SeatOut])
 async def list_seats(
     session_id: uuid.UUID,

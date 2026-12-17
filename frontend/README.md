@@ -1,32 +1,26 @@
-# React + TypeScript + Vite
+# Verzel Ticketing — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + TypeScript + Tailwind. Organized by domain, mirroring the backend:
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+src/domains/
+├── auth/          role selection, login, register, AuthContext, idle logout
+├── events/        public event listing
+├── reservations/  seat / quantity picker + simulated checkout
+├── tickets/       "My tickets" with the signed QR code
+├── gate/          ticket validation at the entrance
+└── organizer/     create events and sessions
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Each domain owns its pages and its own `api.ts`. There is no global store: auth state lives in a React Context, which is the smallest thing that solves "who is logged in".
+
+## Run
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run lint
+npm run build
+```
+
+The API URL comes from `VITE_API_URL` (default `http://127.0.0.1:8000`). See the [root README](../README.md) for the full stack.

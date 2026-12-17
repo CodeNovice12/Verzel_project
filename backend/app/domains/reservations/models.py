@@ -1,6 +1,6 @@
 import uuid
 import enum
-from sqlalchemy import String, ForeignKey, Integer, Enum as SqlEnum, Index
+from sqlalchemy import String, ForeignKey, Integer, Enum as SqlEnum, Index, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -38,8 +38,14 @@ class Seat(Base):
 class Reservation(Base):
     __tablename__ = "reservations"
     __table_args__ = (
-        # Um assento só pode estar vinculado a UMA reserva ativa por vez
-        Index("uq_reservation_seat", "seat_id", unique=True, postgresql_where="seat_id IS NOT NULL"),
+        # A seat can belong to only ONE active (pending/confirmed) reservation.
+        # Cancelled reservations are excluded so a released seat can be sold again.
+        Index(
+            "uq_reservation_seat_active",
+            "seat_id",
+            unique=True,
+            postgresql_where=text("seat_id IS NOT NULL AND status <> 'CANCELLED'"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
