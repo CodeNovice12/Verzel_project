@@ -48,3 +48,26 @@ def test_cors_origins_come_from_env(monkeypatch):
     monkeypatch.setenv("CORS_ORIGINS", "https://verzel.example.com, http://127.0.0.1:5173")
     settings = Settings(_env_file=None)
     assert settings.cors_origin_list == ["https://verzel.example.com", "http://127.0.0.1:5173"]
+
+
+SECRET = "test-secret-key-that-is-long-enough-1234567890"
+
+
+def test_neon_connection_string_is_accepted_as_copied():
+    settings = Settings(
+        _env_file=None,
+        secret_key=SECRET,
+        database_url="postgresql://user:pw@ep-x.us-east-1.aws.neon.tech/neondb"
+        "?sslmode=require&channel_binding=require",
+    )
+    assert settings.database_url == "postgresql+asyncpg://user:pw@ep-x.us-east-1.aws.neon.tech/neondb"
+    assert settings.database_ssl is True
+
+
+def test_postgres_scheme_alias_and_local_url_are_left_working():
+    heroku_style = Settings(_env_file=None, secret_key=SECRET, database_url="postgres://u:p@h:5432/db")
+    assert heroku_style.database_url == "postgresql+asyncpg://u:p@h:5432/db"
+    assert heroku_style.database_ssl is False
+
+    local = "postgresql+asyncpg://elite:elite@localhost:5432/verzel_test"
+    assert Settings(_env_file=None, secret_key=SECRET, database_url=local).database_url == local

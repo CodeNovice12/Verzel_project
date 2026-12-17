@@ -1,4 +1,6 @@
-from pydantic import Field, field_validator
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +32,31 @@ class Settings(BaseSettings):
         if "troque" in value or "change-me" in value:
             raise ValueError("SECRET_KEY still has a placeholder value; generate a real one")
         return value
+
+    @model_validator(mode="after")
+    def normalize_database_url(self) -> "Settings":
+        """Accept the connection string exactly as Neon or Render show it.
+
+        Hosted Postgres gives URLs like postgresql://u:p@host/db?sslmode=require.
+        SQLAlchemy needs the asyncpg driver in the scheme, and asyncpg rejects
+        libpq-only options such as sslmode and channel_binding, so they are
+        removed here and sslmode=require is turned into DATABASE_SSL=true.
+        """
+        parts = urlsplit(self.database_url)
+        scheme = parts.scheme
+        if scheme in ("postgres", "postgresql"):
+            scheme = "postgresql+asyncpg"
+
+        query = dict(parse_qsl(parts.query))
+        sslmode = query.pop("sslmode", None)
+        query.pop("channel_binding", None)
+        if sslmode and sslmode != "disable":
+            self.database_ssl = True
+
+        self.database_url = urlunsplit(
+            (scheme, parts.netloc, parts.path, urlencode(query), parts.fragment)
+        )
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -1,0 +1,21 @@
+# Render Blueprint for the API. The database lives on Neon and the frontend
+# on Vercel, so this file only describes the backend web service.
+# Render asks for the values marked sync: false when the Blueprint is created.
+services:
+  - type: web
+    name: verzel-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # paste the Neon connection string as Neon shows it
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false # the Vercel URL of the frontend, e.g. https://verzel-project.vercel.app
