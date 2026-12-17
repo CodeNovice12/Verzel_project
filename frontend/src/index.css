@@ -1,3 +1,95 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-paper text-ink antialiased;
+    font-family: theme("fontFamily.sans");
+    font-feature-settings: "tnum" 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: theme("fontFamily.display");
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.plum.DEFAULT");
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /*
+   * Ticket shape: a card with two semicircle notches where the stub is torn
+   * off, and a dashed perforation between body and stub. The notches are cut
+   * with a mask, so the outline and shadow come from drop-shadow on the
+   * wrapper (.ticket-frame), which follows the cut shape.
+   *
+   * --cut is where the perforation sits, measured from the left edge.
+   */
+  .ticket-frame {
+    filter: drop-shadow(0 0 0.75px rgb(30 27 46 / 0.35))
+      drop-shadow(0 8px 18px rgb(30 27 46 / 0.07));
+  }
+
+  .ticket {
+    --cut: 50%;
+    --notch: 11px;
+    position: relative;
+    background: #fff;
+    -webkit-mask:
+      radial-gradient(circle at var(--cut) 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--cut) 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle at var(--cut) 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--cut) 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat;
+  }
+
+  .ticket-perforation {
+    position: absolute;
+    top: calc(var(--notch) + 4px);
+    bottom: calc(var(--notch) + 4px);
+    left: var(--cut);
+    border-left: 2px dashed theme("colors.line");
+  }
+
+  /* Below 640px a wide ticket turns on its side: stub at the bottom. */
+  @media (max-width: 639px) {
+    .ticket-stack {
+      --cut-y: calc(100% - var(--stub-h, 220px));
+      -webkit-mask:
+        radial-gradient(circle at 0 var(--cut-y), #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% var(--cut-y), #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+      mask:
+        radial-gradient(circle at 0 var(--cut-y), #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% var(--cut-y), #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+    }
+
+    .ticket-stack .ticket-perforation {
+      top: var(--cut-y);
+      bottom: auto;
+      left: calc(var(--notch) + 4px);
+      right: calc(var(--notch) + 4px);
+      border-left: 0;
+      border-top: 2px dashed theme("colors.line");
+    }
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

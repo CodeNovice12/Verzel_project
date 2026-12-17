@@ -1,14 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Mail, Lock, Loader2, Ticket, AlertCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { loginRequest, fetchCurrentUser } from "./api";
 import { useAuth } from "./AuthContext";
+import { AuthLayout } from "../../ui/AuthLayout";
+import { Alert, Button, Field, inputClass } from "../../ui/primitives";
+import { roleLabels } from "../../ui/format";
 
-const roleLabels: Record<string, string> = {
-  organizer: "Organizador",
-  customer: "Cliente",
-  gate: "Portaria",
+// Accounts created by backend/seed.py. Shown so a reviewer can try each role.
+const demoAccounts: Record<string, string> = {
+  customer: "cliente@teste.com",
+  organizer: "organizador@teste.com",
+  gate: "portaria@teste.com",
 };
+const DEMO_PASSWORD = "senha123";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
@@ -19,6 +24,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const expectedRole = searchParams.get("role");
+  const demoEmail = expectedRole ? demoAccounts[expectedRole] : undefined;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -47,105 +53,94 @@ export function LoginPage() {
     }
   }
 
+  function fillDemo() {
+    if (!demoEmail) return;
+    setEmail(demoEmail);
+    setPassword(DEMO_PASSWORD);
+  }
+
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50 text-slate-900">
-      {/* Coluna Visual (Esquerda) */}
-      <div className="hidden lg:flex flex-col justify-between bg-slate-900 p-12 text-white">
-        <div className="flex items-center gap-2 font-bold text-2xl tracking-wide">
-          <Ticket className="h-7 w-7 text-indigo-400" />
-          <span>Verzel<span className="text-indigo-400">Events</span></span>
+    <AuthLayout
+      aside={
+        <>
+          <p className="font-display text-4xl font-bold leading-tight">
+            Do lugar marcado à catraca, cada ingresso só entra uma vez.
+          </p>
+          <p className="mt-4 text-white/60">
+            Reserva com trava no banco, ingresso assinado e validação na portaria.
+          </p>
+        </>
+      }
+    >
+      <Link
+        to="/select-role"
+        className="mb-8 inline-flex items-center gap-1.5 rounded-sm text-sm text-muted hover:text-ink"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        Trocar papel
+      </Link>
+
+      <h1 className="text-3xl font-bold text-ink">
+        {expectedRole ? `Entrar como ${roleLabels[expectedRole]?.toLowerCase()}` : "Entrar"}
+      </h1>
+      <p className="mt-2 text-sm text-muted">Use seu e-mail e senha.</p>
+
+      {demoEmail && (
+        <div className="mt-6 flex items-center justify-between gap-3 rounded-md border border-marquee/50 bg-marquee-soft px-3 py-2.5 text-sm">
+          <span className="text-ink">
+            Conta de demonstração: <span className="font-medium">{demoEmail}</span>
+          </span>
+          <button
+            type="button"
+            onClick={fillDemo}
+            className="shrink-0 rounded-sm font-semibold text-marquee-deep hover:underline"
+          >
+            Preencher
+          </button>
         </div>
-        <div>
-          <blockquote className="text-xl font-medium leading-relaxed mb-4">
-            "Acesse seu painel com facilidade e gerencie seus eventos com total controle."
-          </blockquote>
-          <p className="text-sm text-slate-400">Autenticação Segura</p>
-        </div>
-        <div className="text-xs text-slate-500">
-          © {new Date().getFullYear()} Verzel. Todos os direitos reservados.
-        </div>
-      </div>
+      )}
 
-      {/* Coluna do Formulário (Direita) */}
-      <div className="flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md space-y-8">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-              Entrar {expectedRole && <span className="text-indigo-600">como {roleLabels[expectedRole]}</span>}
-            </h1>
-            <p className="text-slate-500 text-sm mt-2">
-              Digite seu e-mail e senha para acessar sua conta.
-            </p>
-          </div>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <Field label="E-mail" htmlFor="email">
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            placeholder="voce@email.com"
+            className={inputClass}
+          />
+        </Field>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* E-mail */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="seu@email.com"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
-                />
-              </div>
-            </div>
+        <Field label="Senha" htmlFor="password">
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </Field>
 
-            {/* Senha */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Senha</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
-                />
-              </div>
-            </div>
+        {error && <Alert tone="error">{error}</Alert>}
 
-            {/* Alerta de Erro */}
-            {error && (
-              <div className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-600 border border-red-200">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
+        <Button type="submit" isLoading={isSubmitting} className="w-full">
+          {isSubmitting ? "Entrando..." : "Entrar"}
+        </Button>
+      </form>
 
-            {/* Botão de Envio */}
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full rounded-lg bg-indigo-600 py-2.5 px-4 text-sm font-semibold text-white shadow-md hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Entrando...
-                </>
-              ) : (
-                "Entrar"
-              )}
-            </button>
-          </form>
-
-          {expectedRole === "customer" && (
-            <p className="text-center text-sm text-slate-600">
-              Ainda não possui uma conta?{" "}
-              <Link to="/register?role=customer" className="font-semibold text-indigo-600 hover:text-indigo-500">
-                Criar conta
-              </Link>
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+      {expectedRole === "customer" && (
+        <p className="mt-6 text-sm text-muted">
+          Ainda não tem conta?{" "}
+          <Link to="/register?role=customer" className="rounded-sm font-semibold text-plum hover:underline">
+            Criar conta
+          </Link>
+        </p>
+      )}
+    </AuthLayout>
   );
 }
