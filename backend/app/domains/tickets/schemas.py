@@ -1,5 +1,7 @@
 import uuid
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
 
 from app.domains.tickets.models import TicketStatus
 
@@ -10,8 +12,7 @@ class TicketOut(BaseModel):
     qr_signature: str
     status: TicketStatus
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class TicketValidationRequest(BaseModel):
     code: str  # o qr_signature completo, vindo da câmera ou digitado manualmente
@@ -19,5 +20,5 @@ class TicketValidationRequest(BaseModel):
 
 
 class TicketValidationResult(BaseModel):
-    result: str  # "valid" | "invalid" | "already_used" | "wrong_event"
+    result: Literal["valid", "invalid", "already_used", "wrong_event"]
     message: str

@@ -97,3 +97,6 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_users_email'), table_name='users')
     op.drop_table('users')
     # ### end Alembic commands ###
+    # Enum types are not dropped with their tables in Postgres.
+    for enum_name in ("ticket_status", "reservation_status", "seat_status", "session_mode", "user_role"):
+        op.execute(f"DROP TYPE IF EXISTS {enum_name}")

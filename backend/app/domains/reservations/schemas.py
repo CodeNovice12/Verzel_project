@@ -1,9 +1,7 @@
 import uuid
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.domains.reservations.models import ReservationStatus, SeatStatus
-
-from app.domains.reservations.models import ReservationStatus
 
 
 class ReservationCreate(BaseModel):
@@ -28,18 +26,18 @@ class ReservationOut(BaseModel):
     quantity: int | None
     status: ReservationStatus
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class PaymentResult(BaseModel):
     reservation_id: uuid.UUID
     status: ReservationStatus
     message: str
     ticket_id: uuid.UUID | None = None
+
+
 class SeatOut(BaseModel):
     id: uuid.UUID
     code: str
     status: SeatStatus
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

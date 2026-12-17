@@ -3,11 +3,10 @@ from fastapi import HTTPException
 
 from app.domains.tickets.models import Ticket, TicketStatus
 from app.domains.tickets.repository import TicketRepository
-from app.domains.tickets.security import sign_ticket_payload
+from app.domains.tickets.security import sign_ticket_payload, decode_ticket_payload
 from app.domains.reservations.repository import ReservationRepository
 from app.domains.reservations.models import ReservationStatus
 from app.domains.events.repository import SessionRepository
-from app.domains.tickets.security import decode_ticket_payload
 from app.domains.tickets.schemas import TicketValidationResult
 
 
@@ -52,22 +51,23 @@ class TicketService:
     async def validate_at_gate(self, code: str, session_id: uuid.UUID) -> TicketValidationResult:
         try:
             payload = decode_ticket_payload(code)
-        except ValueError:
+            ticket_id = uuid.UUID(payload["ticket_id"])
+        except (ValueError, KeyError):
             return TicketValidationResult(result="invalid", message="QR inválido, corrompido ou forjado")
 
-        ticket_id = uuid.UUID(payload["ticket_id"])
-        ticket = await self.ticket_repo.get_by_id(ticket_id)
+        # Row lock: two gates scanning the same QR at the same time can't both let it in.
+        ticket = await self.ticket_repo.get_by_id_for_update(ticket_id)
 
         if ticket is None:
             return TicketValidationResult(result="invalid", message="Ingresso não encontrado")
 
-        if str(session_id) != payload["session_id"]:
+        if str(session_id) != payload.get("session_id"):
             return TicketValidationResult(result="wrong_event", message="Ingresso não é desta sessão/evento")
 
         if ticket.status == TicketStatus.USED:
             return TicketValidationResult(result="already_used", message="Ingresso já foi utilizado")
 
         ticket.status = TicketStatus.USED
-        await self.ticket_repo.persist(ticket)
+        await self.ticket_repo.persist(ticket)  # commit releases the lock
 
         return TicketValidationResult(result="valid", message="Ingresso válido! Entrada liberada")
