@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # lets you run the migration job by hand from the Actions tab
 
 permissions:
   contents: read
@@ -72,3 +73,52 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  migrate:
+    # Vercel does not run a start command, so migrations moved here. They run
+    # only on main (never on pull requests), after the tests pass, against
+    # Neon's DIRECT connection: PgBouncer's transaction mode is not meant for
+    # schema changes.
+    name: Apply database migrations (Neon)
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL_UNPOOLED }}
+
+    steps:
+      - name: Skip when the Neon secret is not set yet
+        id: guard
+        working-directory: .
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "NEON_DATABASE_URL_UNPOOLED is not set; skipping migrations."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.guard.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        if: steps.guard.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: alembic upgrade head
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          # Settings demands a SECRET_KEY; migrations never sign anything,
+          # so a throwaway one is enough here.
+          export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          alembic upgrade head

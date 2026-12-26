@@ -8,13 +8,14 @@ class Base(DeclarativeBase):
     pass
 
 
-connect_args = {"ssl": "require"} if settings.database_ssl else {}
-
 engine = create_async_engine(
     settings.database_url,
     echo=settings.sql_echo,
     pool_pre_ping=True,
-    connect_args=connect_args,
+    pool_size=settings.db_pool_size,
+    max_overflow=settings.db_max_overflow,
+    pool_recycle=settings.db_pool_recycle,
+    connect_args=settings.asyncpg_connect_args,
 )
 
 async_session = async_sessionmaker(engine, expire_on_commit=False)

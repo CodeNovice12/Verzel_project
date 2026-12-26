@@ -135,16 +135,25 @@ Use `127.0.0.1` rather than `localhost` in the browser; some browsers and extens
 | Customer | cliente2@teste.com | senha123 |
 | Gate | portaria@teste.com | senha123 |
 
-## Deploying (Neon + Render + Vercel)
+## Deploying (Neon + Vercel)
 
-The repo is set up for a free three-part deploy: Postgres on [Neon](https://neon.com), the API on [Render](https://render.com) and the frontend on [Vercel](https://vercel.com).
+Everything runs on free plans: Postgres on [Neon](https://neon.com), and two [Vercel](https://vercel.com) projects from this same repo, one for the API (root `backend/`) and one for the frontend (root `frontend/`).
 
-1. **Database (Neon):** create a project in the same region as the API (AWS us-east-1 pairs with Render's Virginia). Copy the connection string with connection pooling off. Paste it exactly as Neon shows it: the API rewrites `postgresql://...?sslmode=require` into the asyncpg form and turns SSL on by itself.
-2. **API (Render):** New, then Blueprint, then pick this repo. `render.yaml` creates the `verzel-api` web service from `backend/Dockerfile`, generates `SECRET_KEY`, and asks for `DATABASE_URL` and `CORS_ORIGINS`, which is the frontend's URL. Migrations run on every start.
-3. **Frontend (Vercel):** set `VITE_API_URL` to the Render URL and redeploy.
-4. **Demo data:** `API_URL=https://<your-api>.onrender.com python backend/seed.py`
+**How the API runs on Vercel.** Vercel detects FastAPI from `requirements.txt` and loads `app` from `app/main.py` as a single Vercel Function (Fluid compute, Python 3.12 from `.python-version`). `backend/vercel.json` pins the region to `iad1` (next to Neon's AWS us-east-1), caps each request at 30 s and keeps tests and migrations out of the bundle. There is no start command on Vercel, so migrations are not run on boot: the `migrate` job in CI applies them after the tests pass on `main`.
 
-On free plans the API sleeps after 15 minutes without traffic and takes about a minute to wake up, and Neon suspends the database after 5 minutes idle. The first request after a quiet period is slow; later ones are not.
+1. **Database (Neon):** create a project in AWS us-east-1. Neon shows two connection strings: the **pooled** one (host contains `-pooler`) for the API, and the **direct** one for migrations. Paste them as Neon shows them; the API rewrites `postgresql://...?sslmode=require` into the asyncpg form, turns SSL on, and, on the pooled host, turns off asyncpg's prepared-statement cache, which PgBouncer's transaction mode can't share.
+2. **API (Vercel):** Add New, Project, import this repo, set **Root Directory** to `backend`. Environment variables:
+   - `DATABASE_URL`: Neon's pooled connection string
+   - `SECRET_KEY`: `python -c "import secrets; print(secrets.token_urlsafe(48))"`
+   - `CORS_ORIGINS`: the frontend URL, e.g. `https://verzel-project.vercel.app`
+   - `CORS_ORIGIN_REGEX` (optional): to let the frontend's preview deployments in, e.g. `^https://verzel-project(-[a-z0-9-]+)?\.vercel\.app$`
+3. **Migrations (GitHub):** add the repository secret `NEON_DATABASE_URL_UNPOOLED` with Neon's direct connection string, then run the CI workflow once from the Actions tab (Run workflow on `main`). After that, every push to `main` migrates after the tests.
+4. **Frontend (Vercel):** set `VITE_API_URL` to the API's URL (no trailing slash) and redeploy, since Vite bakes it in at build time.
+5. **Demo data:** `API_URL=https://<your-api>.vercel.app python backend/seed.py`
+
+**Free-plan trade-offs.** Neon suspends the database after 5 minutes idle, so the first request after a quiet period waits for it to wake up; Vercel's cold start is much shorter than a sleeping free container. The Hobby plan includes 4 h of Active CPU, 360 GB-hrs of memory and 1 million invocations a month and is for non-commercial use; if a limit is exceeded, Vercel pauses the deployments instead of billing. Password hashing (bcrypt) is the most CPU-hungry thing the API does, and even so the allowance covers tens of thousands of logins a month.
+
+**Local and Docker.** `docker compose up` still works as before: the backend `Dockerfile` runs `alembic upgrade head` and then uvicorn.
 
 ## Tests
 
