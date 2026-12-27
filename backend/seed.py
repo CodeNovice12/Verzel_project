@@ -6,14 +6,14 @@ com sessão de ingressos disponíveis.
 Uso: com o backend rodando (uvicorn app.main:app --reload), execute:
     python seed.py
 Contra uma API publicada:
-    API_URL=https://sua-api.onrender.com python seed.py
+    API_URL=https://sua-api.vercel.app python seed.py
 """
 import os
 from datetime import datetime, timedelta, timezone
 
 import httpx
 
-# Point it at a deployed API with: API_URL=https://your-api.onrender.com python seed.py
+# Point it at a deployed API with: API_URL=https://your-api.vercel.app python seed.py
 BASE_URL = os.environ.get("API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 

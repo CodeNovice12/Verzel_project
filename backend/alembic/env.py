@@ -52,7 +52,7 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        connect_args={"timeout": 30, **({"ssl": "require"} if settings.database_ssl else {})},
+        connect_args={"timeout": 30, **settings.asyncpg_connect_args},
     )
 
     async with connectable.connect() as connection:
